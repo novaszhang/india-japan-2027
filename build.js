@@ -71,7 +71,17 @@ async function decrypt(raw) {
   const pt = await crypto.subtle.decrypt({ name: "AES-GCM", iv: b64(P.iv) }, key, b64(P.ct));
   return new TextDecoder().decode(pt);
 }
-function show(html) { document.open(); document.write(html); document.close(); }
+// Replace the lock page only after it has finished loading (otherwise the
+// browser appends instead of replacing), and only once.
+let shown = false;
+async function show(html) {
+  if (shown) return;
+  shown = true;
+  if (document.readyState === "loading") {
+    await new Promise(r => document.addEventListener("DOMContentLoaded", r, { once: true }));
+  }
+  document.open(); document.write(html); document.close();
+}
 // Storage can be blocked (private browsing, strict settings): never let that break unlocking.
 const store = {
   get() { try { return localStorage.getItem(STORE); } catch { return null; } },
